@@ -383,7 +383,7 @@ End K not は [Endless Host Roles](https://github.com/Gurge44/EndlessHostRoles) 
 - **[Town Of Host Re-Edited](https://github.com/Loonie-Toons/)** — EHR の fork 元
 - **[Town Of Host_ForE](https://github.com/AsumuAkaguma/TownOfHost_ForE)** (AsumuAkaguma、GPL-3.0) — BGM カスタマイズ機能、チャット文字種制限 (WordLimit)、会議開始理由の通知
 - **[Town Of Host_Y](https://github.com/Yumenopai/TownOfHost_Y)** (Yumenopai) — 一部の役職、設定 UI、ズームまわりの処理
-- **[Town of Host: Enhanced (TOHE)](https://github.com/EnhancedNetwork/TownofHost-Enhanced)** (The Enhanced Network 開発チーム、GPL-3.0) — 入室時のフレンドコード照合、会議・船・試合開始・ロビーまわりのパッチ、アンチチートの一部、設定画面のプリセットボタンと検索欄（Drakos）。独自役職を多数持つホスト Mod
+- **[Town of Host: Enhanced (TOHE)](https://github.com/EnhancedNetwork/TownofHost-Enhanced)** (The Enhanced Network 開発チーム、GPL-3.0) — 入室時のフレンドコード照合、会議・船・試合開始・ロビーまわりのパッチ、アンチチートの一部、設定画面のプリセットボタンと検索欄（Drakos）、追放画面の文の表示。独自役職を多数持つホスト Mod
 - **[Town Of Host Edited / Town Of Next](https://github.com/KARPED1EM/TownOfNext)** / [TownOfHostEdited](https://github.com/KARPED1EM/TownOfHostEdited) / [TownOfNext](https://github.com/TownOfNext/TownOfNext) (KARPED1EM、GPL-3.0) — EHR の系譜上の前身。ゲーム中の役職情報メニュー
 - **[Town Of Next: Edited (TONE)](https://github.com/qin-qwq/TownofNext-Edited)** (qin-qwq、GPL-3.0) — ベント接続網の地図表示（[TownOfNext](https://github.com/TownOfNext/TownOfNext)・[TOU-Mira](https://github.com/AU-Avengers/TOU-Mira)・[MalumMenu](https://github.com/scp222thj/MalumMenu) 由来）
 - **[Town-Of-Moss](https://github.com/Koke1024/Town-Of-Moss)** (Koke1024) — 原子炉メルトダウンの加速処理
@@ -393,7 +393,7 @@ End K not は [Endless Host Roles](https://github.com/Gurge44/EndlessHostRoles) 
 - **[TownOfHost-Optimized](https://github.com/Limeau/TownofHost-Optimized)** (Limeau) — Town Of Host の最適化を進めた派生 Mod
 - **[TownOfHost-Pko](https://github.com/satokazoku/TownOfHost-Pko)** (satokazoku 他、GPL-3.0) — 多くの役職の移植元、波動砲の設計参考、設定数値の直接入力、連続参加キック、自動廃村
 - **[TownOfHost-Shell](https://github.com/sijimi2222/TownOfHost-Shell)** (TORAKUNNOIE、GPL-3.0) — 役職「ノヴァ」の移植元
-- **[TownOfHost-TheOtherRoles](https://github.com/music-discussion/TownOfHost-TheOtherRoles)** / [discus-sions 版](https://github.com/discus-sions/TownOfHost-TheOtherRoles) (music-discussion) — RPC パケットの分割送信、会議画面まわりの処理
+- **[TownOfHost-TheOtherRoles](https://github.com/music-discussion/TownOfHost-TheOtherRoles)** / [discus-sions 版](https://github.com/discus-sions/TownOfHost-TheOtherRoles) (music-discussion) — RPC パケットの分割送信、会議画面まわりの処理、追放画面に陣営・役職を出す仕組み (追放者の名前に文を入れる方式)
 - **[TownOfHost-hamo](https://github.com/rar006/TownOfHost-hamo)** (rar006、GPL-3.0) — カミングアウト機能 (`/co` `/aco` `/colist`)
 - **[TownOfHost_L](https://github.com/haru03741-glitch/TownOfHost_L)** (haru03741-glitch、GPL-3.0) — 新しい設定メニュー（クライアント設定で切り替え。More Roles Plus 由来）
 - **TownOfHost-Kemo** — 役職「光」「影」「ケモノ」「ファーリー」のアイデア

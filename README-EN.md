@@ -379,7 +379,7 @@ End K not is a derivative of [Endless Host Roles](https://github.com/Gurge44/End
 - **[Town Of Host Re-Edited](https://github.com/Loonie-Toons/)**: EHR's fork origin
 - **[Town Of Host_ForE](https://github.com/AsumuAkaguma/TownOfHost_ForE)** (AsumuAkaguma, GPL-3.0): BGM customization, chat character-type restriction (WordLimit), meeting start reason notification
 - **[Town Of Host_Y](https://github.com/Yumenopai/TownOfHost_Y)** (Yumenopai): some roles, settings UI, zoom handling
-- **[Town of Host: Enhanced (TOHE)](https://github.com/EnhancedNetwork/TownofHost-Enhanced)** (The Enhanced Network team, GPL-3.0): friend-code matching on join, meeting/ship/game-start/lobby patches, parts of the anti-cheat, the preset button and search bar in the settings menu (Drakos); a host mod with a large set of original roles
+- **[Town of Host: Enhanced (TOHE)](https://github.com/EnhancedNetwork/TownofHost-Enhanced)** (The Enhanced Network team, GPL-3.0): friend-code matching on join, meeting/ship/game-start/lobby patches, parts of the anti-cheat, the preset button and search bar in the settings menu (Drakos), the ejection screen text; a host mod with a large set of original roles
 - **[Town Of Host Edited / Town Of Next](https://github.com/KARPED1EM/TownOfNext)** / [TownOfHostEdited](https://github.com/KARPED1EM/TownOfHostEdited) / [TownOfNext](https://github.com/TownOfNext/TownOfNext) (KARPED1EM, GPL-3.0): EHR's predecessor in the lineage; the in-game role info menu
 - **[Town Of Next: Edited (TONE)](https://github.com/qin-qwq/TownofNext-Edited)** (qin-qwq, GPL-3.0): vent network map display (via [TownOfNext](https://github.com/TownOfNext/TownOfNext), [TOU-Mira](https://github.com/AU-Avengers/TOU-Mira) and [MalumMenu](https://github.com/scp222thj/MalumMenu))
 - **[Town-Of-Moss](https://github.com/Koke1024/Town-Of-Moss)** (Koke1024): reactor meltdown boost
@@ -389,7 +389,7 @@ End K not is a derivative of [Endless Host Roles](https://github.com/Gurge44/End
 - **[TownOfHost-Optimized](https://github.com/Limeau/TownofHost-Optimized)** (Limeau): a Town Of Host derivative focused on optimization
 - **[TownOfHost-Pko](https://github.com/satokazoku/TownOfHost-Pko)** (satokazoku et al., GPL-3.0): source of many ported roles, WaveCannon design reference, direct numeric input for settings, consecutive-join kick, auto abort
 - **[TownOfHost-Shell](https://github.com/sijimi2222/TownOfHost-Shell)** (TORAKUNNOIE, GPL-3.0): source of the Nova role
-- **[TownOfHost-TheOtherRoles](https://github.com/music-discussion/TownOfHost-TheOtherRoles)** / [discus-sions repo](https://github.com/discus-sions/TownOfHost-TheOtherRoles) (music-discussion): split RPC packs, meeting screen handling
+- **[TownOfHost-TheOtherRoles](https://github.com/music-discussion/TownOfHost-TheOtherRoles)** / [discus-sions repo](https://github.com/discus-sions/TownOfHost-TheOtherRoles) (music-discussion): split RPC packs, meeting screen handling, showing the team/role on the ejection screen (by putting the text in the ejected player's name)
 - **[TownOfHost-hamo](https://github.com/rar006/TownOfHost-hamo)** (rar006, GPL-3.0): coming-out feature (`/co`, `/aco`, `/colist`)
 - **[TownOfHost_L](https://github.com/haru03741-glitch/TownOfHost_L)** (haru03741-glitch, GPL-3.0): the new settings menu, switchable in client options (from More Roles Plus)
 - **TownOfHost-Kemo**: the idea behind the roles Light, Shadow, Kemono and Furry
