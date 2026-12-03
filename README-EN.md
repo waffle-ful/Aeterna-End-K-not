@@ -450,7 +450,7 @@ BGM by **Iuvenis**, **RibhavAgrawal**
 
 ### Sound effects
 
-Some sound effects are synthesized by `tools/SfxSynth`.
+Some sound effects are synthesized by our own programs.
 
 </details>
 

@@ -452,7 +452,7 @@ Iuvenis様・RibhavAgrawal様の BGM を使っています
 
 ### 効果音
 
-一部の効果音は `tools/SfxSynth` で合成しています。
+一部の効果音は自作のプログラムで合成しています。
 
 </details>
 

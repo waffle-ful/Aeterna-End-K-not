@@ -460,8 +460,6 @@ tools/InteropWbPatch/bin/
 tools/InteropWbPatch/obj/
 # ...and the Il2CppInterop pointer-cache patcher, applied after the write-barrier patcher.
 !tools/InteropPtrCachePatch/
-# ...and the sound-effect synthesizer (reproduces the synthesized WAV effects under Resources/Sounds).
-!tools/SfxSynth/
 tools/InteropPtrCachePatch/bin/
 tools/InteropPtrCachePatch/obj/
 # ...and the Il2CppInterop source patch and build script (reproduce packaging/il2cppinterop/ from public source).
@@ -515,7 +513,7 @@ CTA/
 # The bundled BGM is packaged separately as EndKnot.Music.dll; local track files are not part of this repository.
 Resources/Sounds/BGM/
 
-# Local sound files. The WAV effects (including tools/SfxSynth output) are tracked.
+# Local sound files. The WAV effects (including the synthesized ones) are tracked.
 Resources/Sounds/Backrooms/*.wav
 !Resources/Sounds/Backrooms/lobby-ambient.wav
 Resources/Sounds/Backrooms/*.ogg
