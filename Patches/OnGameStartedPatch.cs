@@ -635,6 +635,8 @@ internal static class StartGameHostPatch
 
     private static System.Collections.IEnumerator StartGameHost()
     {
+        // 公式鯖の「開始から約 28 秒を過ぎて届いた開始のデータは Hacking」の起点。下の客の待ちで使う
+        DateTime gameStartAt = DateTime.Now;
         // 挟み撃ち計器: videoShow〜ここ = vanilla CoStartGame 区間。行順で括り、区間長は rt 差分で測る。
         Modules.HealthLog.NoteOp("GameStartHostEnter");
         Modules.HealthLog.Note($"GSMARK hostEnter t={Utils.TimeStamp} rt={Time.realtimeSinceStartup:F3}");
@@ -824,17 +826,48 @@ internal static class StartGameHostPatch
         catch (Exception e) { Utils.ThrowException(e); }
 
         DateTime start = DateTime.Now;
+        DateTime firstReadyAt = DateTime.Now;
+        bool anyReady = false;
+        bool loggedCutoff = false;
 
         while (true)
         {
             var flag = true;
             // 本編の 10 秒 (Airship/Fungle 15 秒) では、マップの読み込みが遅い端末が読み込み中に切られる
             // (Android 系で開始受信から読み込み完了まで 12 秒超を実測)。全員揃えば即座に抜けるので長めに待つ
-            var num = 25;
+            bool largeMap = GameOptionsManager.Instance.CurrentGameOptions.MapId is 4 or 5;
+            var num = largeMap ? 30 : 25;
             var totalSeconds = (float)(DateTime.Now - start).TotalSeconds;
 
-            if (GameOptionsManager.Instance.CurrentGameOptions.MapId == 5 || GameOptionsManager.Instance.CurrentGameOptions.MapId == 4)
-                num = 30;
+            // ただし延ばせる長さには、ホストの外に 2 つの期限がある (本編 2026.12.1 の機械語と公式鯖の実測で確認):
+            // - 読み込みの済んだ本編の客は、自分が Ready を送ってから 15 秒 (Airship/Fungle は 20 秒) のうちに全員の Ready と
+            //   自分の配役が揃わないと自分から抜ける (CoStartGameClient の timeOut → CoWaitForDisconnect)。
+            // - 公式鯖は StartGame から約 28 秒を過ぎて届いた開始のデータでホストを Hacking で切る。
+            // どちらかに 3〜4 秒まで近づいたら延長をやめる。本編の上限より短くはしない。
+            if (!anyReady)
+            {
+                for (var index = 0; index < AUClient.allClients.Count; ++index)
+                {
+                    ClientData c = AUClient.allClients[index];
+                    if (c != null && c.Id != AUClient.ClientId && c.IsReady) { firstReadyAt = DateTime.Now; anyReady = true; break; }
+                }
+            }
+
+            string cutoffReason = null;
+            if ((DateTime.Now - gameStartAt).TotalSeconds >= 24)
+                cutoffReason = "24s since StartGame";
+            else if (anyReady && (DateTime.Now - firstReadyAt).TotalSeconds >= (largeMap ? 20 : 15) - 3)
+                cutoffReason = "ready clients are about to leave";
+
+            if (cutoffReason != null)
+            {
+                num = Math.Max(largeMap ? 15 : 10, Math.Min(num, (int)totalSeconds));
+                if (!loggedCutoff)
+                {
+                    loggedCutoff = true;
+                    Logger.Info($"Stop extending the load wait ({cutoffReason}, {totalSeconds:F1}s)", "StartGameHost");
+                }
+            }
 
             var clientsReady = 0;
             int allClientsCount = AUClient.allClients.Count;
