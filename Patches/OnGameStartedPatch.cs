@@ -829,6 +829,7 @@ internal static class StartGameHostPatch
         DateTime firstReadyAt = DateTime.Now;
         bool anyReady = false;
         bool loggedCutoff = false;
+        bool firstStep = true; // 待ちの前 (船の読み込み中) に Ready 済みの客は、いつ送ったか分からないので開始の時刻とみなす
 
         while (true)
         {
@@ -849,9 +850,11 @@ internal static class StartGameHostPatch
                 for (var index = 0; index < AUClient.allClients.Count; ++index)
                 {
                     ClientData c = AUClient.allClients[index];
-                    if (c != null && c.Id != AUClient.ClientId && c.IsReady) { firstReadyAt = DateTime.Now; anyReady = true; break; }
+                    if (c != null && c.Id != AUClient.ClientId && c.IsReady) { firstReadyAt = firstStep ? gameStartAt : DateTime.Now; anyReady = true; break; }
                 }
             }
+
+            firstStep = false;
 
             string cutoffReason = null;
             if ((DateTime.Now - gameStartAt).TotalSeconds >= 24)
