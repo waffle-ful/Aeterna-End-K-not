@@ -7,7 +7,7 @@
 <p align="center">
   <a href="README.md"><img src="https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-README-555555?style=for-the-badge" alt="日本語"></a>
   <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/waffle-ful/Aeterna-End-K-not?include_prereleases&style=for-the-badge&label=latest&color=C51111" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/Among%20Us-2026.8.18-C51111?style=for-the-badge" alt="Among Us 2026.8.18">
+  <img src="https://img.shields.io/badge/Among%20Us-2026.9.29-C51111?style=for-the-badge" alt="Among Us 2026.9.29">
   <a href="./ROLES-EN.md"><img src="https://img.shields.io/badge/roles-698-7B2FBE?style=for-the-badge" alt="698 roles"></a>
   <img src="https://img.shields.io/badge/install-host%20only-2EA043?style=for-the-badge" alt="Install: host only">
   <br>
@@ -118,7 +118,7 @@ This mod is unofficial and is **not affiliated with or endorsed by Innersloth**.
 > [!WARNING]
 > End K not is in **beta**. Some roles are untested and several features are works in progress. Please report bugs and suggestions on [GitHub Issues](../../issues) or our [Discord](https://discord.gg/s5J8c23Dms).
 
-Supported Among Us version: **2026.8.18**
+Supported Among Us version: **2026.9.29**
 
 ## Features
 
