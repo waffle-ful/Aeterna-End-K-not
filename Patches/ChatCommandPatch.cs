@@ -6705,6 +6705,9 @@ internal static class ChatCommands
                 break;
         }
 
+        // recommended はこの印そのものを切り替えるコマンドなので触らない
+        if (args.Length > 2 && args[1] != "recommended") SettingsUI.VanillaGame.MarkCustom(GameOptionsManager.Instance.CurrentGameOptions);
+
         GameOptionsManager.Instance.GameHostOptions = GameOptionsManager.Instance.CurrentGameOptions;
         GameManager.Instance.LogicOptions.SyncOptions();
     }
