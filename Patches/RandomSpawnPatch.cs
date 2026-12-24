@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using EndKnot.Modules;
 using EndKnot.Roles;
 using HarmonyLib;
 using Hazel;
@@ -92,6 +93,7 @@ internal abstract class RandomSpawn
             }
 
             HasSpawned.Add(player.PlayerId);
+            AirshipSpawnHold.NoteSpawn();
         }
     }
 

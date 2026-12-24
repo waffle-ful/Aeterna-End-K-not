@@ -1192,6 +1192,7 @@ internal static class IntroCutsceneDestroyPatch
         GcPrepass.Collect("introend");
 
         IntroDestroyTS = Utils.TimeStamp;
+        AirshipSpawnHold.Begin();
 
         Main.IntroDestroyed = true;
         PreventKill = true;

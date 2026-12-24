@@ -146,6 +146,7 @@ internal static class ExileControllerWrapUpPatch
         if (AmongUsClient.Instance.AmHost)
         {
             Stopwatch = Stopwatch.StartNew();
+            AirshipSpawnHold.Begin();
 
             LateTask.New(() =>
             {
