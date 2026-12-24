@@ -5,7 +5,6 @@
     <string name="home_launch_title">啟動 Among Us</string>
     <string name="home_launch_countdown">%1$d 秒後自動啟動。點一下可立即啟動</string>
     <string name="home_launch_tap">點一下啟動</string>
-    <string name="home_launch_sign_in_first">登入 itch.io 後會自動啟動。點一下可在未登入的情況下啟動。</string>
     <string name="home_row_itch">itch.io</string>
     <string name="home_row_game">Among Us</string>
     <string name="home_row_mod">End K not（內建模組）</string>
@@ -52,4 +51,12 @@
     <string name="bootstrap_launcher_update_required">此版本的 End K not 是為 Unity %1$s 建置的，但已安裝的 Among Us 使用 Unity %2$s。請更新 End K not。</string>
     <string name="bootstrap_interop_update_required">此版本的 End K not 是為 Among Us %1$s 建置的，但已安裝的是 %2$s。請更新 End K not。</string>
     <string name="bootstrap_game_layout_unsupported">此版本的 End K not 無法識別已安裝的 Among Us 版本。請更新 End K not。</string>
+    <string name="home_row_google">Google</string>
+    <string name="google_sign_in_done">已使用 Google 登入。</string>
+    <string name="google_sign_in_failed">Google 登入未完成。請在 Among Us 帳戶頁面開啟後點一下上方的返回按鈕。</string>
+    <string name="google_return_button">返回 End K not</string>
+    <string name="google_sign_in_hint">選擇帳戶後，請點一下頁面上方的返回按鈕。</string>
+    <string name="selector_google_expires">已登入（剩餘 %1$d 分鐘）</string>
+    <string name="selector_google_expired">已過期，請重新登入</string>
+    <string name="home_launch_sign_in_google">要在官方伺服器上遊玩，請使用 Google 登入。點一下可直接啟動。</string>
 </resources>

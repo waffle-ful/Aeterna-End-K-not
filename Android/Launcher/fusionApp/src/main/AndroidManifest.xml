@@ -70,6 +70,18 @@
         <data android:scheme="endknot" android:host="itch-auth" />
       </intent-filter>
     </activity>
+    <!-- Reached only through the Google sign-in tab's toolbar button (a PendingIntent of this app) -->
+    <activity
+        android:name="dev.allofus.fusioncore.GoogleAuthReturnActivity"
+        android:theme="@android:style/Theme.Translucent.NoTitleBar"
+        android:noHistory="true"
+        android:exported="false" />
+    <!-- Opened when the game asks for a fresh Google sign-in during play -->
+    <activity
+        android:name="dev.allofus.fusioncore.GoogleSignInStartActivity"
+        android:theme="@android:style/Theme.Translucent.NoTitleBar"
+        android:noHistory="true"
+        android:exported="false" />
     <activity
         android:name="dev.allofus.fusioncore.BootstrapActivity"
         android:theme="@style/Theme.EndKnot"

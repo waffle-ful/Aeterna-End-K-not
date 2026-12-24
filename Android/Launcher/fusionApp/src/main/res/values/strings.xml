@@ -5,7 +5,6 @@
     <string name="home_launch_title">Launch Among Us</string>
     <string name="home_launch_countdown">Launching in %1$d s… tap to launch now</string>
     <string name="home_launch_tap">Tap to launch</string>
-    <string name="home_launch_sign_in_first">Sign in with itch.io to launch automatically, or tap to launch without an account.</string>
     <string name="home_row_itch">itch.io</string>
     <string name="home_row_game">Among Us</string>
     <string name="home_row_mod">End K not (bundled mod)</string>
@@ -52,4 +51,12 @@
     <string name="bootstrap_launcher_update_required">This version of End K not was built for Unity %1$s, but the installed Among Us uses Unity %2$s. Please update End K not.</string>
     <string name="bootstrap_interop_update_required">This version of End K not was built for Among Us %1$s, but %2$s is installed. Please update End K not.</string>
     <string name="bootstrap_game_layout_unsupported">This version of End K not does not recognize the installed Among Us build. Please update End K not.</string>
+    <string name="home_row_google">Google</string>
+    <string name="google_sign_in_done">Signed in with Google.</string>
+    <string name="google_sign_in_failed">Google sign-in did not complete. Tap the return button once the Among Us account page has opened.</string>
+    <string name="google_return_button">Back to End K not</string>
+    <string name="google_sign_in_hint">After choosing your account, tap the return button at the top of the page.</string>
+    <string name="selector_google_expires">signed in (%1$d min left)</string>
+    <string name="selector_google_expired">expired, sign in again</string>
+    <string name="home_launch_sign_in_google">Sign in with Google to play on the official servers, or tap to launch without it.</string>
 </resources>

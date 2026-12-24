@@ -1,3 +1,4 @@
+// The Google sign-in part is based on https://github.com/haru03741-glitch/More-Roles-Plus src/Platform/ItchLogin.cs (GPL-3.0)
 #if ANDROID
 using System;
 using System.IO;
@@ -20,6 +21,131 @@ namespace EndKnot.Modules.Android
         public const string TokenEnv = "ENDKNOT_ITCH_TOKEN";
         public const string FailedMarkerName = "EndKnot.ItchApiKey.failed";
         private static bool keyFromEnvironment;
+
+        // ランチャーが Among Us のアカウントのサイトの Google ログインで受け取った Google の ID トークン (1 時間で切れる)。
+        // 公式サーバーは itch.io のログインを通さないことがあるので、こちらがあれば先に使う。
+        // 失敗が続いたら itch.io → 本編の流れへ譲る。名前はランチャーの GoogleAuth と揃える
+        private const string GoogleTokenEnv = "ENDKNOT_GOOGLE_ID_TOKEN";
+        // ゲームの途中でログインし直した時の受け渡し (ランチャーの非公開の領域・1 時間で切れるトークンだけ)
+        private const string GoogleLiveFileName = "EndKnot.GoogleIdToken.live";
+        // ランチャーが見張っている依頼のファイル (ゲームからはランチャーのクラスもリンクも呼べないので、書いて知らせる)
+        private const string GoogleSignInRequestName = "EndKnot.GoogleSignIn.request";
+        private static int googleAttempts;
+        private static long googleExp;      // 今のログインに使った Google のトークンの期限 (UNIX 秒・0 = Google で入っていない)
+        private static long googlePrompted; // 知らせを出した時の googleExp (同じ期限で何度も出さない)
+        private static DateTime liveStamp;
+        private static float nextCheck;
+        private static bool loginFinished;  // 本編の最初のログインが終わった (それまでは本編の流れに任せ、入れ直さない)
+
+        private static long NowSec => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+        // ID トークン (JWT) の中身の exp だけを読む。署名は Epic が確かめるのでここでは見ない
+        private static long TokenExp(string token)
+        {
+            try
+            {
+                string[] parts = token.Split('.');
+                if (parts.Length != 3) return 0;
+                string b = parts[1].Replace('-', '+').Replace('_', '/');
+                b = b.PadRight(b.Length + (4 - b.Length % 4) % 4, '=');
+                using var doc = System.Text.Json.JsonDocument.Parse(Convert.FromBase64String(b));
+                return doc.RootElement.TryGetProperty("exp", out var exp) && exp.TryGetInt64(out long v) ? v : 0;
+            }
+            catch { return 0; }
+        }
+
+        private static string LivePath => string.IsNullOrEmpty(PrivateDir) ? null : Path.Combine(PrivateDir, GoogleLiveFileName);
+
+        private static DateTime LiveStampNow()
+        {
+            string path = LivePath;
+            return path != null && File.Exists(path) ? File.GetLastWriteTimeUtc(path) : default;
+        }
+
+        private static string ReadLive()
+        {
+            try
+            {
+                string path = LivePath;
+                return path != null && File.Exists(path) ? File.ReadAllText(path).Trim() : null;
+            }
+            catch { return null; }
+        }
+
+        // 環境変数 (起動の時) と途中の受け渡しのうち、期限の遅い方。切れかけ (60 秒未満) は使わない
+        private static string ReadGoogleToken(out long exp)
+        {
+            string best = null;
+            exp = 0;
+
+            foreach (string t in new[] { Environment.GetEnvironmentVariable(GoogleTokenEnv), ReadLive() })
+            {
+                if (string.IsNullOrWhiteSpace(t)) continue;
+                long e = TokenExp(t.Trim());
+                if (e <= exp) continue;
+                exp = e;
+                best = t.Trim();
+            }
+
+            if (best != null && exp - NowSec >= 60) return best;
+            exp = 0;
+            return null;
+        }
+
+        // メニューの LateUpdate から。5 秒に 1 回だけ見る
+        private static void Tick()
+        {
+            if (!loginFinished || UnityEngine.Time.unscaledTime < nextCheck) return;
+            nextCheck = UnityEngine.Time.unscaledTime + 5f;
+
+            DateTime stamp = LiveStampNow();
+
+            if (stamp != liveStamp)
+            {
+                liveStamp = stamp;
+                ReadGoogleToken(out long exp);
+
+                if (exp > googleExp + 60)
+                {
+                    // 本編は 1 時間でログインが切れても入れ直さないので、新しいトークンで本編のログインをもう一度走らせる
+                    Log.LogMessage("[GoogleLogin] fresh token arrived, signing in again");
+                    googleAttempts = 0;
+                    if (EOSManager.InstanceExists) EOSManager.Instance.LoginWithCorrectPlatform();
+                    return;
+                }
+            }
+
+            if (googleExp == 0) return; // Google で入っていない (itch.io・ゲスト) 時は期限を知らせない
+            long left = googleExp - NowSec;
+            if (left > 300 || googlePrompted == googleExp || !ModUpdater.CanShowPopup) return;
+            googlePrompted = googleExp;
+            Log.LogMessage($"[GoogleLogin] sign-in expires in {left} s, asking to sign in again");
+            ModUpdater.ShowPopupWithTwoButtons(Translator.GetString(left > 0 ? "GoogleLogin.Expiring" : "GoogleLogin.Expired"), Translator.GetString("GoogleLogin.SignIn"), Translator.GetString("GoogleLogin.Later"), onClickOnFirstButton: RequestSignIn);
+        }
+
+        private static void RequestSignIn()
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(PrivateDir)) return;
+                string path = Path.Combine(PrivateDir, GoogleSignInRequestName);
+                File.WriteAllText(path + ".tmp", "1");
+                File.Move(path + ".tmp", path, true);
+            }
+            catch (Exception e) { Log.LogWarning("[GoogleLogin] could not ask for a sign-in: " + e.Message); }
+        }
+
+        [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Start))]
+        private static class MenuPatch
+        {
+            public static void Postfix() => googlePrompted = 0;
+        }
+
+        [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.LateUpdate))]
+        private static class MenuTickPatch
+        {
+            public static void Postfix() => Tick();
+        }
 
         // The launcher keeps the token encrypted (Android Keystore) and hands it to this process through an
         // environment variable just before the runtime starts. A plaintext file is only read for launchers
@@ -97,32 +223,63 @@ namespace EndKnot.Modules.Android
             Il2CppInterop.Runtime.Il2CppException.RaiseExceptionIfNecessary(exc);
         }
 
+        private static void Login(EOSManager eos, Connect.OnLoginCallback callback, string token, ExternalCredentialType type)
+        {
+            // Il2CppSystem.Nullable<T>(T) は interop の boxed 値型 (class 扱い) で参照ブランチに落ちて中身を壊すため、
+            // value/hasValue のフィールド直書きで組む (value setter は boxed 値型を CopyBlock する)。
+            // Nullable<T>.value / Value の getter も値型 T を二重 box して壊れたオブジェクトを返す (実機 SIGBUS) ので読み戻さない
+            var cred = new Connect.Credentials();
+            cred._Token_k__BackingField = new Utf8String(token);
+            cred._Type_k__BackingField = type;
+            var nullable = new Il2CppSystem.Nullable<Connect.Credentials>();
+            nullable.value = cred;
+            nullable.hasValue = true;
+            var opts = new Connect.LoginOptions();
+            opts._Credentials_k__BackingField = nullable;
+
+            if (type == ExternalCredentialType.GoogleIdToken)
+            {
+                // Google の ID トークンでは表示名が要る。アカウントを作る時の仮の名前で、遊ぶ時の名前とは別
+                var info = new Connect.UserLoginInfo();
+                info._DisplayName_k__BackingField = new Utf8String("Player");
+                var infoNullable = new Il2CppSystem.Nullable<Connect.UserLoginInfo>();
+                infoNullable.value = info;
+                infoNullable.hasValue = true;
+                opts._UserLoginInfo_k__BackingField = infoNullable;
+            }
+
+            // interop の ConnectInterface.Login(ref LoginOptions) は boxed 構造体を unbox せずヘッダのポインタを渡す (実機で UserLoginInfo 側が
+            // ゴミ判定され SIGSEGV)。unbox した値ポインタで il2cpp_runtime_invoke を直接呼ぶ
+            InvokeConnectLogin(eos.PlatformInterface.GetConnectInterface(), opts, callback);
+        }
+
         [HarmonyPatch(typeof(EOSManager), nameof(EOSManager.LoginWithCorrectPlatformImpl))]
         internal static class LoginPatch
         {
             public static bool Prefix(EOSManager __instance, [HarmonyArgument(0)] Connect.OnLoginCallback successCallbackIn)
             {
+                string google = ReadGoogleToken(out long exp);
+
+                if (google != null && ++googleAttempts <= MaxAttempts)
+                {
+                    try
+                    {
+                        Login(__instance, successCallbackIn, google, ExternalCredentialType.GoogleIdToken);
+                        googleExp = exp;
+                        liveStamp = LiveStampNow();
+                        Log.LogMessage($"[GoogleLogin] Connect.Login(GoogleIdToken) issued ({exp - NowSec} s left)");
+                        return false;
+                    }
+                    catch (Exception e) { Log.LogError("[GoogleLogin] Connect.Login threw, trying itch.io: " + e); }
+                }
+
+                googleExp = 0;
                 var key = ReadKey();
                 if (key == null) { Log.LogWarning("[ItchLogin] no key → vanilla (Google) path"); return true; }
                 if (++attempts > MaxAttempts) { Log.LogWarning("[ItchLogin] itch login failed " + MaxAttempts + " times → vanilla path (guest)"); MarkKeyFailed(); return true; }
                 try
                 {
-                    // Il2CppSystem.Nullable<T>(T) は interop の boxed 値型 (class 扱い) で参照ブランチに落ちて中身を壊すため、
-                    // value/hasValue のフィールド直書きで組む (value setter は boxed 値型を CopyBlock する)
-                    var cred = new Connect.Credentials();
-                    cred._Token_k__BackingField = new Utf8String(key);
-                    cred._Type_k__BackingField = ExternalCredentialType.ItchioKey;
-                    var nullable = new Il2CppSystem.Nullable<Connect.Credentials>();
-                    nullable.value = cred;
-                    nullable.hasValue = true;
-                    var opts = new Connect.LoginOptions();
-                    opts._Credentials_k__BackingField = nullable;
-                    // 注意: Nullable<T>.value / Value の getter は値型 T を二重 box して壊れたオブジェクトを返す (Il2CppInterop の不具合・実機 SIGBUS 済) — 読み戻さない
-                    Log.LogMessage("[ItchLogin] credentials set hasValue=" + opts._Credentials_k__BackingField.hasValue);
-                    var connect = __instance.PlatformInterface.GetConnectInterface();
-                    // interop の ConnectInterface.Login(ref LoginOptions) は boxed 構造体を unbox せずヘッダのポインタを渡す (実機で UserLoginInfo 側が
-                    // ゴミ判定され SIGSEGV)。unbox した値ポインタで il2cpp_runtime_invoke を直接呼ぶ
-                    InvokeConnectLogin(connect, opts, successCallbackIn);
+                    Login(__instance, successCallbackIn, key, ExternalCredentialType.ItchioKey);
                     Log.LogMessage("[ItchLogin] Connect.Login(ItchioKey) issued");
                     return false;
                 }
@@ -133,13 +290,13 @@ namespace EndKnot.Modules.Android
         [HarmonyPatch(typeof(EOSManager), nameof(EOSManager.EndFinalPartsOfLoginFlowFullAccount))]
         internal static class FullAccountPatch
         {
-            public static void Postfix(EOSManager __instance) { attempts = 0; Log.LogMessage("[ItchLogin] FULL account login. FriendCode=" + __instance.FriendCode + " PUID=" + __instance.ProductUserId); }
+            public static void Postfix() { attempts = 0; googleAttempts = 0; loginFinished = true; Log.LogMessage("[ItchLogin] FULL account login"); }
         }
 
         [HarmonyPatch(typeof(EOSManager), nameof(EOSManager.EndFinalPartsOfLoginFlowTempAccount))]
         internal static class TempAccountPatch
         {
-            public static void Postfix(EOSManager __instance) => Log.LogWarning("[ItchLogin] TEMP (guest) account login. FriendCode=" + __instance.FriendCode);
+            public static void Postfix() { loginFinished = true; Log.LogWarning("[ItchLogin] TEMP (guest) account login"); }
         }
 
         // EOSConnectPlatformLoginCallback(ref LoginCallbackInfo) は ref 構造体引数なので Harmony パッチ不可 (引数無し Postfix でも実機 SIGSEGV)
