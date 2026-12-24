@@ -384,6 +384,15 @@ public static class Flashlight
     private static bool HostHas
         => activeThisGame && AmongUsClient.Instance && AmongUsClient.Instance.AmHost && !LobbyBehaviour.Instance && Has(PlayerControl.LocalPlayer);
 
+#if ANDROID
+    // Android の本編は IsFlashlightEnabled を this なしで呼ぶ所がある (スキャンの演出から)。
+    // Harmony の入口は残った値をオブジェクトとして読んで落ちるので、this を読まないフックで当てる
+    public static void InstallAndroidHook()
+        => ThislessHook.AddPostfix(AccessTools.Method(typeof(PlayerControl), nameof(PlayerControl.IsFlashlightEnabled)), static (ref nint ret) =>
+        {
+            if ((ret & 0xFF) == 0 && HostHas) ret = 1;
+        });
+#else
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.IsFlashlightEnabled))]
     private static class HostEnabledPatch
     {
@@ -392,6 +401,7 @@ public static class Flashlight
             if (!__result && HostHas) __result = true;
         }
     }
+#endif
 
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.AdjustLighting))]
     private static class HostLightingPatch

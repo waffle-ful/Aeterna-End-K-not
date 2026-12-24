@@ -3302,6 +3302,8 @@ internal static class HostDesyncKeepTargetsKillablePatch
     }
 }
 
+// Android の本編はこの関数を this なしで呼ぶので、Main.Load で this を読まないフックを当てる
+#if !ANDROID
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.AssertWithTimeout))]
 internal static class AssertWithTimeoutPatch
 {
@@ -3310,6 +3312,7 @@ internal static class AssertWithTimeoutPatch
         return false;
     }
 }
+#endif
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.MixUpOutfit))]
 public static class PlayerControlMixupOutfitPatch

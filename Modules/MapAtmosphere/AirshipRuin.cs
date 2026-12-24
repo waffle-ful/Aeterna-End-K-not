@@ -497,6 +497,8 @@ internal static class AirshipRuin
     // 写しは毎フレーム描き直す。バニラは画面の縦横比が変わると描き先を作り直すので、0.25 秒ごとに見て作り直しに追従する。
     private static void HazeShadow()
     {
+        // Android の本編のエンジンには絵を縮めて写す口 (Graphics.Blit) が無いので、ぼかさずに出す。
+        if (System.OperatingSystem.IsAndroid()) return;
         if (!HudManager.InstanceExists || !HudManager.Instance.ShadowQuad) return;
         if (!_shadowCam)
         {

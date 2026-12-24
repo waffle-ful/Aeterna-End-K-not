@@ -159,7 +159,8 @@ internal static class RpcSetTasksPatch
             if (safeTask != null)
             {
                 int num = Safecracker.TaskCount.GetInt();
-                taskTypeIds = new(num);
+                // net10 (Android) では int のままだと番地を受け取る作り方に解決され、壊れた配列になる
+                taskTypeIds = new((long)num);
                 for (var i = 0; i < num; i++) taskTypeIds[i] = (byte)safeTask.Index;
 
                 Logger.Info($"Assigned {num}x {safeTask.TaskType}", pc.GetRealName());
@@ -295,7 +296,7 @@ internal static class RpcSetTasksPatch
         );
 
         // Convert the list of tasks to array (Il2CppStructArray)
-        taskTypeIds = new(TasksList.Count);
+        taskTypeIds = new((long)TasksList.Count);
         for (var i = 0; i < TasksList.Count; i++) taskTypeIds[i] = TasksList[i];
 
         #region Logging

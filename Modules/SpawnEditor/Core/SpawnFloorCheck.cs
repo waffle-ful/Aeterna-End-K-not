@@ -110,8 +110,11 @@ public static class SpawnFloorCheck
             if (ladder) seeds.Add(ladder.transform.position);
         seeds.Add(new Vector2(playerPosition.x, playerPosition.y - FeetOffset));
 
+#if !ANDROID
+        // Only saves work: NoWall drops trigger hits itself. Android's engine lacks the setter.
         bool hitTriggers = Physics2D.queriesHitTriggers;
         Physics2D.queriesHitTriggers = false;
+#endif
 
         try
         {
@@ -156,7 +159,12 @@ public static class SpawnFloorCheck
                 foreach (int c in region) _cells[c] = mark;
             }
         }
-        finally { Physics2D.queriesHitTriggers = hitTriggers; }
+        finally
+        {
+#if !ANDROID
+            Physics2D.queriesHitTriggers = hitTriggers;
+#endif
+        }
     }
 
     private static float CellX(int gx) => _x0 + (gx + 0.5f) * Step;

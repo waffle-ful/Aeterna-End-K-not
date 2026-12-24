@@ -1425,6 +1425,11 @@ public class Main : BasePlugin
         Modules.PatchPhases.RunPhase1(Harmony, Assembly.GetExecutingAssembly());
         BootTimeline.Mark("load.phase1");
 
+#if ANDROID
+        Modules.ThislessHook.ReturnNull(AccessTools.Method(typeof(PlayerControl), nameof(PlayerControl.AssertWithTimeout)));
+        Modules.Flashlight.InstallAndroidHook();
+#endif
+
         if (!OperatingSystem.IsAndroid())
         {
             // there are some issues with TextBoxPatch on Android

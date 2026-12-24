@@ -516,7 +516,16 @@ public class SpawnEditorUi : MonoBehaviour
     }
 
     private static GUIStyle Text(int size, FontStyle style, TextAnchor anchor, Color color) =>
-        new() { fontSize = size, fontStyle = style, alignment = anchor, richText = false, normal = { textColor = color } };
+        PlainText(new() { fontSize = size, fontStyle = style, alignment = anchor, normal = { textColor = color } });
+
+    // Android's engine lacks the richText setter; tags typed into a name are drawn as markup there.
+    private static GUIStyle PlainText(GUIStyle s)
+    {
+#if !ANDROID
+        s.richText = false;
+#endif
+        return s;
+    }
 
     private static GUIStyle Disabled(GUIStyle s)
     {
@@ -528,16 +537,15 @@ public class SpawnEditorUi : MonoBehaviour
     {
         int radius = Math.Max(2, (int)(h * 0.3f));
         Color rim = Color.Lerp(normal, Color.white, 0.18f);
-        return new GUIStyle
+        return PlainText(new GUIStyle
         {
             fontSize = fontSize,
             fontStyle = FontStyle.Bold,
             alignment = anchor,
-            richText = false,
             normal = { background = Rounded(w, h, radius, normal, rim), textColor = Color.white },
             hover = { background = Rounded(w, h, radius, hover, rim), textColor = Color.white },
             active = { background = Rounded(w, h, radius, Color.Lerp(normal, Color.black, 0.25f), rim), textColor = Color.white }
-        };
+        });
     }
 
     private void HandleDrag()

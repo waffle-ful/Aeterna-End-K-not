@@ -3950,12 +3950,17 @@ public static partial class BackroomsLobby
     // 切り分けに直結する。SystemInfo 系は 1 度の取得なので per-frame コストはゼロ。
     private static void LogHardwareInfo()
     {
+#if ANDROID
+        // Android の本編のエンジンには CPU・GPU・メモリの情報を読む口が無い
+        Logger.Info($"HW: x{Environment.ProcessorCount}core | {SystemInfo.graphicsDeviceType} | fpsCap: target={Application.targetFrameRate}", "BackroomsPerf");
+#else
         Logger.Info(
             $"HW: CPU={SystemInfo.processorType} x{SystemInfo.processorCount}core | " +
             $"GPU={SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsMemorySize}MB, {SystemInfo.graphicsDeviceType}) | " +
             $"RAM={SystemInfo.systemMemorySize}MB | " +
             $"fpsCap: target={Application.targetFrameRate} vSync={VSyncLabel()} (vSync>0 なら FPS は モニタ refresh で頭打ち)",
             "BackroomsPerf");
+#endif
     }
 
     private static void ResetPerfCounters()

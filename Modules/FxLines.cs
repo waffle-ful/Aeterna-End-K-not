@@ -414,7 +414,7 @@ internal static class FxLines
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         go.SetActive(false);
         _created++;
-        return new Lr { Go = go, R = r, Buf = new Il2CppStructArray<Vector3>(MaxPoints) };
+        return new Lr { Go = go, R = r, Buf = new Il2CppStructArray<Vector3>((long)MaxPoints) };
     }
 
     private static bool Prepare()
