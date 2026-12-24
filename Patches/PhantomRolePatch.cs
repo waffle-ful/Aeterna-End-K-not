@@ -1,10 +1,13 @@
 ﻿using System;
+using System.Collections;
+using System.Collections.Generic;
 using AmongUs.GameOptions;
 using EndKnot.Modules;
 using EndKnot.Roles;
 using HarmonyLib;
 using Hazel;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using UnityEngine;
 
 namespace EndKnot.Patches;
 // By TommyXL & NikoCat233
@@ -74,34 +77,87 @@ public static class PhantomRolePatch
                 return false;
             }
 
-            // 鬼の体を付けている人へ SetRole を送ると体が外れ、GameManager の差し替え中は窓の中へ入る
-            if (SeekerBody.KeepsRoleFor(phantom)) return false;
-
-            var sender = CustomRpcSender.Create($"Cancel vanish for {phantom.GetRealName()}", SendOption.Reliable);
-            sender.StartMessage(phantom.OwnerId);
-
-            sender.StartRpc(phantom.NetId, RpcCalls.SetRole)
-                .Write((ushort)RoleTypes.Phantom)
-                .Write(true)
-                .EndRpc();
-
-            if (!Utils.ShouldNotApplyAbilityCooldown(roleBase))
-            {
-                sender.StartRpc(phantom.NetId, RpcCalls.ProtectPlayer)
-                    .WriteNetObject(phantom)
-                    .Write(0)
-                    .EndRpc();
-            }
-
-            sender.EndMessage();
-            sender.SendMessage();
-
-            LateTask.New(() => phantom.SetKillCooldown(Math.Max(Main.KillTimers[phantom.PlayerId], 0.001f)), 0.2f);
-
+            SendCancel(phantom, roleBase);
             return false;
         }
 
         return true;
+    }
+
+    private static void SendCancel(PlayerControl phantom, RoleBase roleBase)
+    {
+        // 鬼の体を付けている人へ SetRole を送ると体が外れ、GameManager の差し替え中は窓の中へ入る
+        if (SeekerBody.KeepsRoleFor(phantom)) return;
+
+        // 押すたびに送ると、通報の待ちが延び続けて会議が始まらない。会議が始まれば本編が本人の画面を戻すので、
+        // 会議が始まらなかった時だけ送り直す
+        if (SeekerBody.ReportHeld)
+        {
+            if (!CancelWaiting.Add(phantom.PlayerId)) return;
+            byte id = phantom.PlayerId;
+
+            LateTask.New(() =>
+            {
+                CancelWaiting.Remove(id);
+                if (!GameStates.IsInTask || ReportDeadBodyPatch.MeetingStarted || ExileController.Instance || AntiBlackout.SkipTasks || !phantom || !phantom.IsAlive()) return;
+                SendCancel(phantom, Main.PlayerStates[id].Role);
+            }, 3f, "Cancel vanish after held report", log: false);
+            return;
+        }
+
+        var sender = CustomRpcSender.Create($"Cancel vanish for {phantom.GetRealName()}", SendOption.Reliable);
+        sender.StartMessage(phantom.OwnerId);
+
+        sender.StartRpc(phantom.NetId, RpcCalls.SetRole)
+            .Write((ushort)RoleTypes.Phantom)
+            .Write(true)
+            .EndRpc();
+
+        if (!Utils.ShouldNotApplyAbilityCooldown(roleBase))
+        {
+            sender.StartRpc(phantom.NetId, RpcCalls.ProtectPlayer)
+                .WriteNetObject(phantom)
+                .Write(0)
+                .EndRpc();
+        }
+
+        sender.EndMessage();
+        sender.SendMessage();
+        // 本編の客は SetRole の直後に会議が来ると会議の画面が壊れるので、落ち着くまで通報を待たせる
+        SeekerBody.BeginSettling();
+
+        LateTask.New(() => phantom.SetKillCooldown(Math.Max(Main.KillTimers[phantom.PlayerId], 0.001f)), 0.2f);
+    }
+
+    private static readonly HashSet<byte> CancelWaiting = [];
+
+    public static void ResetForNewGame() => CancelWaiting.Clear();
+
+    /// <summary>
+    /// 追放の画面の間に届いて捨てた「消える」を、画面が終わってから本人に取り消す。
+    /// 会議の中で捨てた分は本編の投票の終わりが本人の画面を戻すが、その後の分は戻す物が無く、
+    /// 本人の画面が消える途中で止まる
+    /// </summary>
+    public static void CancelAfterExile(PlayerControl phantom)
+    {
+        if (!AmongUsClient.Instance.AmHost || !ExileController.Instance || phantom.AmOwner || !phantom.IsAlive() || !CancelWaiting.Add(phantom.PlayerId)) return;
+
+        byte id = phantom.PlayerId;
+        Main.Instance.StartCoroutine(CoCancel());
+        return;
+
+        IEnumerator CoCancel()
+        {
+            float giveUpAt = Time.realtimeSinceStartup + 20f;
+            // 暗転対策で差し替えた役職が戻ってからにする
+            while (GameStates.InGame && (ExileController.Instance || AntiBlackout.SkipTasks) && Time.realtimeSinceStartup < giveUpAt) yield return null;
+
+            CancelWaiting.Remove(id);
+            if (!GameStates.InGame || GameStates.IsEnded || GameStates.IsMeeting || AntiBlackout.SkipTasks || !phantom || !phantom.IsAlive() || phantom.GetRoleTypes() != RoleTypes.Phantom) yield break;
+
+            Logger.Info($"cancelling the vanish of {phantom.GetNameWithRole()} dropped during the ejection screen", "CheckVanish");
+            SendCancel(phantom, Main.PlayerStates[id].Role);
+        }
     }
 }
 

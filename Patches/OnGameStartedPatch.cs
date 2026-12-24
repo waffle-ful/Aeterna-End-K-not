@@ -263,6 +263,7 @@ internal static class ChangeRoleSettings
             Main.KillTimers = [];
             KillCooldownStarter.ResetForNewGame();
             AirshipSpawnHold.Reset();
+            PhantomRolePatch.ResetForNewGame();
             CnoShapeshiftedOutfit.ResetForNewGame();
             Main.SleuthMsgs = [];
             Main.SuperStarDead = [];

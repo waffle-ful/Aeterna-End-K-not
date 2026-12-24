@@ -319,6 +319,8 @@ internal static class EAC
                     {
                         WarnHost();
                         Report(pc, "Trying to shift during meeting");
+                        // 本編の客は変身を頼むと返事が来るまで歩けない
+                        pc.RpcRejectShapeshift();
                         sr.Recycle();
                         return true;
                     }
@@ -426,6 +428,7 @@ internal static class EAC
                     {
                         WarnHost();
                         Report(pc, "Trying to vanish during meeting");
+                        EndKnot.Patches.PhantomRolePatch.CancelAfterExile(pc);
                         sr.Recycle();
                         return true;
                     }

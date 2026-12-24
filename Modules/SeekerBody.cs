@@ -180,8 +180,18 @@ public static class SeekerBody
             }
             BeginSettling();
         }
-        return HoldsReports;
+        bool hold = HoldsReports;
+        if (hold) reportHeldUntil = Mathf.Max(reportHeldUntil, Time.realtimeSinceStartup + SettleTime);
+        return hold;
     }
+
+    private static float reportHeldUntil;
+
+    /// <summary>
+    /// 預かった通報の会議がこれから始まるか。この間に本人へ SetRole を送ると待ちが延びるので、
+    /// 急がない SetRole (ファントムの透明化の取り消し) は会議の後へ回す
+    /// </summary>
+    public static bool ReportHeld => Time.realtimeSinceStartup < reportHeldUntil;
 
     /// <summary>SetRole の送り口で target の見え方が送られた時。鬼の体を付けている人なら付け直しを予約する</summary>
     public static void OnRoleSent(PlayerControl target)
