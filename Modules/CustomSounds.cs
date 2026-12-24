@@ -550,8 +550,29 @@ public static class CustomSoundsManager
 
         int interleavedLen = (int)(totalSamples * channels);
         float[] buffer = RentDecodeBuffer(interleavedLen);
-        int read = reader.ReadSamples(buffer, 0, interleavedLen);
+        int read = ReadInSlices(reader.ReadSamples, buffer, interleavedLen, channels);
         return (buffer, read, channels, sampleRate);
+    }
+
+    // 1 曲を一気に展開すると、その間このスレッドは途切れない計算ループになる。arm64 の実行環境を翻訳して動かす
+    // エミュレーターではループの途中のスレッドを GC が止められず、展開が終わるまでメインスレッドごと待たされる
+    // (10 秒を超えて部屋から切断された)。小分けにして、間に GC が止まれる切れ目 (ランタイムの呼び出し) を置く。
+    private const int DecodeSliceFloats = 1 << 16; // ステレオ 44.1kHz で約 0.7 秒分
+
+    private static int ReadInSlices(Func<float[], int, int, int> readSamples, float[] buffer, int length, int channels)
+    {
+        int slice = DecodeSliceFloats - DecodeSliceFloats % Math.Max(channels, 1);
+        int total = 0;
+
+        while (total < length)
+        {
+            int got = readSamples(buffer, total, Math.Min(slice, length - total));
+            if (got <= 0) break;
+            total += got;
+            Thread.Sleep(0);
+        }
+
+        return total;
     }
 
     // WAV のマネージドデコード。System.IO のみ (Il2Cpp API 不使用) なのでバックグラウンドスレッドから
@@ -640,7 +661,7 @@ public static class CustomSoundsManager
 
         int interleavedLen = (int)totalInterleaved;
         float[] buffer = RentDecodeBuffer(interleavedLen);
-        int read = reader.ReadSamples(buffer, 0, interleavedLen);
+        int read = ReadInSlices(reader.ReadSamples, buffer, interleavedLen, channels);
         return (buffer, read, channels, sampleRate);
     }
 
@@ -694,8 +715,12 @@ public static class CustomSoundsManager
                 saved[n * channels + c] = ComputeHalfBandFrame(buf, frames, channels, n, c, taps, half);
 
         for (int n = 12; n < outFrames; n++)
+        {
+            if ((n & 0x7FFF) == 0) Thread.Sleep(0); // GC が止まれる切れ目 (ReadInSlices と同じ理由)
+
             for (int c = 0; c < channels; c++)
                 buf[n * channels + c] = ComputeHalfBandFrame(buf, frames, channels, n, c, taps, half);
+        }
 
         Array.Copy(saved, 0, buf, 0, saved.Length);
 

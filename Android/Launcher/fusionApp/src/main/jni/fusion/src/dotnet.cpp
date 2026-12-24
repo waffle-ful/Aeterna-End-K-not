@@ -1,6 +1,7 @@
 // Copyright (c) 2026 XtraCube. All rights reserved.
 #include <dotnet.h>
 #include <external/coreclrhost.h>
+#include <hooking/safehook.h>
 #include <filesystem>
 #include <logger.h>
 #include <thread>
@@ -49,6 +50,13 @@ int dotnet_execute_assembly(const DotNetConfig& config, AuxPluginFolderList *aux
         setenv("DOTNET_PerfMapEnabled", "3", 1);
         setenv("DOTNET_PerfMapJitDumpPath", config.perfMapDir.c_str(), 1);
     }
+
+    // Under binary translation (x86 emulators running the arm64 runtime) the registers of a thread that
+    // the runtime interrupts for a garbage collection are not reported reliably. The GC then misses live
+    // references, the managed heap gets corrupted and the process aborts some time later. Scanning
+    // stacks conservatively does not depend on them. Real arm64 devices keep precise scanning.
+    if (safehook_is_translated_host())
+        setenv("DOTNET_gcConservative", "1", 1);
 
     log(LogLevel::INFO, TAG, "Attempting CoreCLR initialization with W^X disabled");
     // Attempt without W^X first
