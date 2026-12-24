@@ -2076,7 +2076,10 @@ internal static class FixedUpdatePatch
             // CNO の毎 tick 送信は 1 tick に 1 回だけ発火させる必要があるので、PlayerId 比較で絞った上で AmOwner でも確認する
             // (AllPlayerControls に PlayerId 未確定のエントリが同居した場合の二重発火を防ぐ。getter を払うのはホスト自身の 1 体分だけ)
             if (AmHostTick && self && __instance.AmOwner)
+            {
                 CustomNetObject.FixedUpdate();
+                CnoShapeshiftedOutfit.OnFixedUpdate();
+            }
 
             if (AmHostTick && inTask && ReportDeadBodyPatch.CanReport != null && ReportDeadBodyPatch.CanReport.GetValueOrDefault(id, true) && !id.IsPlayerRoleBlocked() && !SeekerBody.HoldsReports && ReportDeadBodyPatch.WaitReport.TryGetValue(id, out List<NetworkedPlayerInfo> waitReports) && waitReports.Count > 0)
             {

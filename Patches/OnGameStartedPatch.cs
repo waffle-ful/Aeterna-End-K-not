@@ -262,6 +262,7 @@ internal static class ChangeRoleSettings
             Main.AllPlayerSpeed = [];
             Main.KillTimers = [];
             KillCooldownStarter.ResetForNewGame();
+            CnoShapeshiftedOutfit.ResetForNewGame();
             Main.SleuthMsgs = [];
             Main.SuperStarDead = [];
             Main.KilledDiseased = [];
