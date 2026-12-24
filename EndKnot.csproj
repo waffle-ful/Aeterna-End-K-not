@@ -224,6 +224,20 @@
     <PropertyGroup Condition="'$(Configuration)' == 'Android'">
         <AndroidApkAssetsDir Condition="'$(AndroidApkAssetsDir)' == ''">$(MSBuildProjectDirectory)\build-android\apk-assets\plugins\</AndroidApkAssetsDir>
     </PropertyGroup>
+    <!-- Android: precompile the DLL (ReadyToRun) for the .NET runtime bundled in the launcher, so the device JITs far
+         less at startup. AndroidDotnetFrameworkPath holds that runtime's framework DLLs (unpacked from the launcher's
+         dotnet-arm64.zip); without it the DLL stays plain IL. The target runs before AndroidApkAssets, which hashes and
+         copies the result.
+         Based on https://github.com/haru03741-glitch/TownOfHost_L TownOfHost.csproj (GPL-3.0) -->
+    <PropertyGroup Condition="'$(Configuration)' == 'Android'">
+        <AndroidDotnetFrameworkPath Condition="'$(AndroidDotnetFrameworkPath)' == ''">D:\Amongus\EndKnot-android\dotnet-arm64-10.0.5-dev</AndroidDotnetFrameworkPath>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(Configuration)' == 'Android' And Exists('$(AndroidDotnetFrameworkPath)')">
+        <PackageDownload Include="Microsoft.NETCore.App.Crossgen2.win-x64" Version="[10.0.5]" />
+    </ItemGroup>
+    <Target Name="AndroidReadyToRun" AfterTargets="Build" Condition="'$(Configuration)' == 'Android' And '$(DesignTimeBuild)' != 'true' And Exists('$(AndroidDotnetFrameworkPath)')">
+        <Exec Command="&quot;$(NuGetPackageRoot)microsoft.netcore.app.crossgen2.win-x64\10.0.5\tools\crossgen2.exe&quot; &quot;@(IntermediateAssembly->'%(FullPath)')&quot; -o &quot;$(OutDir)$(AssemblyName).dll&quot; --targetos:linux --targetarch:arm64 -O -r &quot;$(AndroidDotnetFrameworkPath)\*.dll&quot; -r &quot;$(AndroidBepInExPath)\core\*.dll&quot; -r &quot;$(AndroidBepInExPath)\interop\*.dll&quot;" StandardOutputImportance="low" />
+    </Target>
     <Target Name="AndroidApkAssets" AfterTargets="Build" Condition="'$(Configuration)' == 'Android'">
         <GetAssemblyIdentity AssemblyFiles="$(TargetPath)">
             <Output TaskParameter="Assemblies" ItemName="_PluginAssemblyIdentity" />
