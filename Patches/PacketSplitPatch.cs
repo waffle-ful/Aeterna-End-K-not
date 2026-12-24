@@ -66,9 +66,10 @@ internal static class PacketSplitPatch
                 if (!divide && partMsg.Tag is not (5 or 6 or 26) && partMsg.Length > CustomRpcSender.SafeChunkLength)
                     Logger.Warn($"undividable tag={partMsg.Tag} len={partMsg.Length}", "PacketSplitPatch");
 
-                // 書き込む前にフラッシュ判定 (post-write だと最大 2×閾値まで膨らむため)。
-                // 分割対象は Divide* を空 writer から始めたいので、先に溜まりを吐く。
-                if (writer.Length > 0 && (divide || writer.Length + MsgHeader + partMsg.Length > CustomRpcSender.SafeChunkLength))
+                // 書き込む前に溜まりを吐く。ルートのメッセージは 1 パケットに 1 つだけにする —
+                // 公式鯖は 1 パケットに 5 / 6 のルートを 2 つ以上並べると reason=Hacking でホストを切る
+                // (2026-12-18 実機: 5+6・5+5・6+6 のどれでも。同じ中身を別々のパケットにすると無傷)。
+                if (writer.Length > 0)
                 {
                     Send(__instance, writer);
                     sentAny = true;

@@ -180,6 +180,9 @@ public class CustomRpcSender
 
     public void SendMessage(bool dispose = false)
     {
+        // もう送り終えて stream をプールへ返している。もう一度返すと、次に借りた 2 か所が同じ writer を共有する
+        if (dispose && currentState == State.Finished) return;
+
         if (!dispose)
         {
             if (currentState == State.InRootMessage) EndMessage();
@@ -335,7 +338,9 @@ public class CustomRpcSender
                 throw new InvalidOperationException(errorMsg);
         }
 
-        if (checkLength && stream.Length > 500)
+        // Ready で中身があるなら、閉じ終わったルートのメッセージが入っている。公式鯖は 1 パケットにルートを
+        // 2 つ以上並べるとホストを切るので、長さによらず次のルートは新しいパケットから始める
+        if (checkLength && (stream.Length > 500 || (currentState == State.Ready && stream.Length > 0)))
         {
             if (currentState == State.InRootPackedMessage)
             {
@@ -385,7 +390,7 @@ public class CustomRpcSender
                 throw new InvalidOperationException(errorMsg);
         }
 
-        if (checkLength && stream.Length > 500)
+        if (checkLength && stream.Length > 0)
         {
             doneStreams.Add(stream);
             stream = MessageWriter.Get(sendOption);
