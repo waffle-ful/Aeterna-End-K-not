@@ -1403,7 +1403,7 @@ internal static class ReportDeadBodyPatch
         // 通報は、ロビー装飾死体 (LobbyCorpses — host が parent) をロード遅延クライアントが持ち越して押した
         // 偽通報 (2026-07-17 18:28/18:52 実測 — 保留窓経由で会議が開き、intro 中の他クライアントを壊した)。
         // WaitReport に積まれる前にここで完全遮断する
-        if (target && (target.Object?.Is(CustomRoles.GM) == true || ChatCommands.Spectators.Contains(target.PlayerId) || Main.GM.Value && target.PlayerId == 0))
+        if (target && (target.Object?.Is(CustomRoles.GM) == true || ChatCommands.Spectators.Contains(target.PlayerId) || Main.GM.Value && target.PlayerId == PlayerControl.LocalPlayer.PlayerId))
         {
             Logger.Warn($"{__instance.GetNameWithRole().RemoveHtmlTags()} tried to report GM/spectator body (stale lobby corpse) — blocked", "ReportDeadBody");
             // 無言で弾くと「通報ボタンが効かない = バグ」と誤解されるので、遮断した理由を本人にだけ返す。
@@ -3034,14 +3034,27 @@ internal static class EnterVentPatch
 [HarmonyPatch(typeof(GameData), nameof(GameData.CompleteTask))]
 internal static class GameDataCompleteTaskPatch
 {
-    public static void Prefix(PlayerControl pc)
+    public static void Prefix(PlayerControl pc, uint taskId, out bool __state)
     {
+        // 本編は済んだタスクや持っていないタスクの完了を数えない。同じ完了が重ねて届いた時に、
+        // こちらのタスク数や能力の回数だけが進まないようにする。
+        // ホスト以外では、完了より先に済んだ状態の PlayerInfo が届くことがあるので見分けられない
+        NetworkedPlayerInfo.TaskInfo info = pc && pc.Data ? pc.Data.FindTaskById(taskId) : null;
+        __state = !AmongUsClient.Instance.AmHost || info is { Complete: false };
+
+        if (!__state)
+        {
+            Logger.Warn($"{pc.GetNameWithRole().RemoveHtmlTags()}: already completed or unknown task (id: {taskId}), not counted", "CompleteTask");
+            return;
+        }
+
         Workhorse.OnCompleteTask(pc);
         Capitalist.AddTaskForPlayer(pc);
     }
     
-    public static void Postfix(PlayerControl pc, uint taskId)
+    public static void Postfix(PlayerControl pc, uint taskId, bool __state)
     {
+        if (!__state) return;
         if (MeetingHud.Instance && MeetingHud.Instance.state != MeetingHud.MeetingStates.Animating) return;
 
         if (Options.CurrentGameMode == CustomGameMode.HideAndSeek && CustomHnS.PlayerRoles[pc.PlayerId].Interface.Team == Team.Crewmate && pc.IsAlive())
