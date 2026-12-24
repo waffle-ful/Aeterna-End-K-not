@@ -238,6 +238,12 @@ internal static class CheckMurderPatch
                 return false;
             }
 
+            if (KillCooldownStarter.IsWaiting(killer.PlayerId))
+            {
+                Logger.Info("The kill cooldown is about to start, kill canceled", "CheckMurder");
+                return false;
+            }
+
             float minTime = CalculatePingDelay();
 
             // No value is stored in TimeSinceLastKill || Stored time is greater than or equal to minTime => Allow kill

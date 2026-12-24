@@ -1175,6 +1175,13 @@ internal static class IntroCutsceneDestroyPatch
 {
     public static bool PreventKill;
     public static long IntroDestroyTS;
+
+    /// <summary>試合の始まりのキルクール。「初手のキルクールダウンをリセットする」が ON なら役職の値、OFF なら「開始時のキルクールダウン」</summary>
+    public static float FirstKillCooldown(PlayerControl pc)
+    {
+        if (Options.CurrentGameMode != CustomGameMode.Standard) return 10f;
+        return Options.FixFirstKillCooldown.GetBool() && Main.AllPlayerKillCooldown.TryGetValue(pc.PlayerId, out float kcd) ? kcd : Options.StartingKillCooldown.GetFloat();
+    }
     
     public static void Postfix( /*IntroCutscene __instance*/)
     {
@@ -1213,7 +1220,12 @@ internal static class IntroCutsceneDestroyPatch
 
             Utils.NumSnapToCallsThisRound = aapc.Count;
             
-            if (Main.NormalOptions.MapId != 4)
+            // エアシップは湧き場所を選んだ順に始まる。まだ選んでいない人は RandomSpawn.AirshipSpawn が始める
+            System.Collections.Generic.List<PlayerControl> spawned = Main.NormalOptions.MapId != 4
+                ? aapc
+                : aapc.Where(x => x.AmOwner || RandomSpawn.CustomNetworkTransformHandleRpcPatch.HasSpawned.Contains(x.PlayerId)).ToList();
+
+            if (spawned.Count > 0)
             {
                 if (Options.CurrentGameMode == CustomGameMode.Standard)
                 {
@@ -1221,7 +1233,7 @@ internal static class IntroCutsceneDestroyPatch
                     {
                         LateTask.New(() =>
                         {
-                            aapc.Do(x =>
+                            spawned.Do(x =>
                             {
                                 x.ResetKillCooldown(false);
 
@@ -1233,7 +1245,7 @@ internal static class IntroCutsceneDestroyPatch
                     else
                     {
                         int kcd = Options.StartingKillCooldown.GetInt();
-                        LateTask.New(() => aapc.Do(x => x.SetKillCooldown(kcd)), 2f, "FixKillCooldownTask");
+                        LateTask.New(() => spawned.Do(x => x.SetKillCooldown(kcd)), 2f, "FixKillCooldownTask");
                     }
                 }
             }

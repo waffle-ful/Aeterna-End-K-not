@@ -82,7 +82,11 @@ internal abstract class RandomSpawn
                 if (player.Is(CustomRoles.Penguin)) Penguin.OnSpawnAirship();
 
                 player.RpcResetAbilityCooldown();
-                if (Options.FixFirstKillCooldown.GetBool() && !MeetingStates.MeetingCalled) player.SetKillCooldown(Main.AllPlayerKillCooldown[player.PlayerId]);
+
+                // ホストのイントロが明ける前に湧いた人は、イントロ明けにまとめて始める
+                if (Main.IntroDestroyed && !MeetingStates.MeetingCalled && Options.CurrentGameMode == CustomGameMode.Standard)
+                    player.SetKillCooldown(IntroCutsceneDestroyPatch.FirstKillCooldown(player));
+
 
                 if (Options.RandomSpawn.GetBool() || player.Is(CustomRoles.GM)) new AirshipSpawnMap().RandomTeleport(player);
             }

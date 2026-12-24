@@ -64,26 +64,6 @@ internal static class ExtendedPlayerControl
         }
     }
 
-    // RpcGuardAndKill バースト防止用 (2026-05-28 実機 Hacking kick で確定):
-    //   IntroPatch.cs:1207 + FixKillCooldownTask 等で短時間に複数の SetKillCooldown が
-    //   呼ばれると、各々 0.1s 後の LateTask で RpcGuardAndKill (= MurderPlayer Reliable
-    //   ブロードキャスト) が 1f 内に集中して vanilla anti-cheat の rate limit を踏み抜く。
-    //   ComputeGuardAndKillScheduleDelay で schedule 間隔を最低 0.4 秒に強制する。
-    private static float LastGuardAndKillScheduleTime;
-    private const float GuardAndKillBaseDelay = 0.1f;
-    private const float GuardAndKillMinSpacing = 0.4f;
-
-    private static float ComputeGuardAndKillScheduleDelay()
-    {
-        float now = Time.time;
-        float earliestSchedule = now + GuardAndKillBaseDelay;
-        // 2 秒以上経過していれば前の schedule は無視 (新しいバースト扱い)
-        if (now - LastGuardAndKillScheduleTime < 2f && earliestSchedule < LastGuardAndKillScheduleTime + GuardAndKillMinSpacing)
-            earliestSchedule = LastGuardAndKillScheduleTime + GuardAndKillMinSpacing;
-        LastGuardAndKillScheduleTime = earliestSchedule;
-        return earliestSchedule - now;
-    }
-
     extension(PlayerControl player)
     {
         public void SetRole(RoleTypes role, bool canOverride = true)
@@ -1222,43 +1202,32 @@ internal static class ExtendedPlayerControl
             player.AddKillTimerToDict(cd: time);
             if (!target) target = player;
 
-            if (time >= 0f)
-                Main.AllPlayerKillCooldown[player.PlayerId] = time * 2;
-            else
-                Main.AllPlayerKillCooldown[player.PlayerId] *= 2;
-
             if (player.Is(CustomRoles.Glitch) && Main.PlayerStates[player.PlayerId].Role is Glitch gc)
             {
-                gc.LastKill = TimeStamp + ((int)(time / 2) - Glitch.KillCooldown.GetInt());
-                gc.KCDTimer = (int)(time / 2);
+                // 秒数の指定が無い時は、グリッチが自分で始めたクールをそのまま使う
+                if (time >= 0f) gc.StartKillCooldown(time);
+                return;
             }
-            else if (forceAnime || !player.IsModdedClient() || !Options.DisableShieldAnimations.GetBool())
-            {
-                player.SyncSettings();
-                // バースト防止 (2026-05-28 実機 Hacking kick で確定):
-                //   RpcGuardAndKill は MurderPlayer Reliable RPC を全 client に放出する。
-                //   IntroPatch.cs:1207 + FixKillCooldownTask 等で複数 player に対して
-                //   SetKillCooldown を 1秒以内に bulk 呼出すると、N × MurderPlayer Reliable
-                //   が 1f に集中して vanilla anti-cheat の rate limit を踏み抜く。
-                //   ComputeGuardAndKillScheduleDelay で 0.4秒以上の間隔を強制する。
-                float delay = ComputeGuardAndKillScheduleDelay();
-                LateTask.New(() => player.RpcGuardAndKill(target, fromSetKCD: true), delay, log: false);
-            }
-            else
-            {
-                time = Main.AllPlayerKillCooldown[player.PlayerId] / 2;
 
-                if (player.AmOwner)
-                    PlayerControl.LocalPlayer.SetKillTimer(time);
-                else
-                {
-                    MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.SetKillTimer, SendOption.Reliable, player.OwnerId);
-                    writer.Write(time);
-                    AmongUsClient.Instance.FinishRpcImmediately(writer);
-                }
+            float killCooldown = time >= 0f ? time : Main.AllPlayerKillCooldown[player.PlayerId];
 
-                Main.EnumeratePlayerControls().Where(x => x.Is(CustomRoles.Observer) && target.PlayerId != x.PlayerId).Do(x => x.RpcGuardAndKill(target, true, true));
+            if (forceAnime || !player.IsModdedClient() || !Options.DisableShieldAnimations.GetBool())
+            {
+                KillCooldownStarter.Start(player, target, killCooldown);
+                return;
             }
+
+            Main.EnumeratePlayerControls().Where(x => x.Is(CustomRoles.Observer) && target.PlayerId != x.PlayerId).Do(x => x.RpcGuardAndKill(target, true, true));
+
+            // 役職のキルクールより長く始める時は、先に設定を延ばさないとタイマーの頭が切られる
+            if (killCooldown - Main.AllPlayerKillCooldown[player.PlayerId] > 0.5f)
+            {
+                KillCooldownStarter.Start(player, target, killCooldown, direct: true);
+                return;
+            }
+
+            KillCooldownStarter.Cancel(player);
+            KillCooldownStarter.SendKillTimer(player, killCooldown);
 
             if (player.GetCustomRole() is not CustomRoles.Inhibitor and not CustomRoles.Saboteur)
                 LateTask.New(() => player.ResetKillCooldown(), 0.3f, log: false);

@@ -71,7 +71,22 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
         catch { /* 計器は送信を止めてはいけない */ }
     }
 
-    public static void ForceSendImmediately(byte playerId)
+    private static DataFlagRateLimiter.QueuedAction LastQueuedSend;
+
+    /// <summary>この人への設定が、今は送られずに見送られるか</summary>
+    public static bool IsSendSuppressed(byte playerId)
+    {
+        for (var index = 0; index < AllSenders.Count; index++)
+        {
+            if (AllSenders[index] is PlayerGameOptionsSender sender && sender.player && sender.player.PlayerId == playerId)
+                return sender.SendSuppressed;
+        }
+
+        return false;
+    }
+
+    /// <summary>この人へ設定をすぐ送る。返す関数は、送る数の制限の列やまとめ送りを抜けて実際に送り終えたら true になる</summary>
+    public static Func<bool> ForceSendImmediately(byte playerId)
     {
         for (var index = 0; index < AllSenders.Count; index++)
         {
@@ -91,11 +106,21 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
 
                 NoteForceSend();
                 ForceWaitFrame = true;
+                LastQueuedSend = null;
                 sender.SendGameOptions();
                 sender.IsDirty = false;
+
+                if (sender.player.AmOwner) break;
+
+                if (LastQueuedSend is { } queued) return () => queued.Done;
+
+                MessageWriter packed = PackedWriter;
+                if (packed != null) return () => !ReferenceEquals(PackedWriter, packed);
                 break; // Only one sender can have the same player id
             }
         }
+
+        return static () => true;
     }
 
     public static void SendAllImmediately()
@@ -281,7 +306,7 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
 
         if (PackedWriter == null)
         {
-            DataFlagRateLimiter.Enqueue(() =>
+            LastQueuedSend = DataFlagRateLimiter.Enqueue(() =>
             {
                 MessageWriter writer = MessageWriter.Get(SendOption.Reliable);
 
@@ -878,6 +903,7 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
 
             if (Main.AllPlayerKillCooldown.TryGetValue(player.PlayerId, out float killCooldown))
             {
+                if (KillCooldownStarter.TryGetSentOverride(player.PlayerId, out float sentOverride)) killCooldown = sentOverride;
                 if (energeticDecreaseCooldown) killCooldown *= 0.75f;
                 AURoleOptions.KillCooldown = Mathf.Max(0.01f, killCooldown);
             }

@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using AmongUs.GameOptions;
 using EndKnot.Modules;
 using Hazel;
@@ -110,6 +111,13 @@ public class Glitch : RoleBase
     public override bool CanUseSabotage(PlayerControl pc)
     {
         return pc.IsAlive() && CanSabotage.GetBool();
+    }
+
+    public void StartKillCooldown(float time)
+    {
+        KCDTimer = (int)Math.Round(time);
+        LastKill = Utils.TimeStamp + KCDTimer - KillCooldown.GetInt();
+        SendRPCSyncTimers();
     }
 
     private void SendRPCSyncTimers()

@@ -929,71 +929,9 @@ public static class CustomRpcSenderExtensions
 
         public bool SetKillCooldown(PlayerControl player, float time = -1f, PlayerControl target = null, bool forceAnime = false)
         {
-            if (!player) return false;
-
-            Logger.Info($"{player.GetNameWithRole()}'s KCD set to {(Math.Abs(time - -1f) < 0.5f ? Main.AllPlayerKillCooldown[player.PlayerId] : time)}s", "SetKCD");
-
-            if (player.GetCustomRole().UsesPetInsteadOfKill())
-            {
-                if (Math.Abs(time - -1f) < 0.5f)
-                    player.AddKCDAsAbilityCD();
-                else
-                    player.AddAbilityCD((int)Math.Round(time));
-
-                if (player.GetCustomRole() is not CustomRoles.Necromancer and not CustomRoles.Deathknight and not CustomRoles.Renegade and not CustomRoles.Sidekick) return false;
-            }
-
-            if (!player.CanUseKillButton() && !AntiBlackout.SkipTasks && !IntroCutsceneDestroyPatch.PreventKill) return false;
-
-            player.AddKillTimerToDict(cd: time);
-            if (!target) target = player;
-
-            if (time >= 0f)
-                Main.AllPlayerKillCooldown[player.PlayerId] = time * 2;
-            else
-                Main.AllPlayerKillCooldown[player.PlayerId] *= 2;
-
-            var returnValue = false;
-
-            if (player.Is(CustomRoles.Glitch) && Main.PlayerStates[player.PlayerId].Role is Glitch gc)
-            {
-                gc.LastKill = Utils.TimeStamp + ((int)(time / 2) - Glitch.KillCooldown.GetInt());
-                gc.KCDTimer = (int)(time / 2);
-            }
-            else if (forceAnime || !player.IsModdedClient() || !Options.DisableShieldAnimations.GetBool())
-            {
-                returnValue |= sender.SyncSettings(player);
-                returnValue |= sender.RpcGuardAndKill(player, target, fromSetKCD: true);
-            }
-            else
-            {
-                time = Main.AllPlayerKillCooldown[player.PlayerId] / 2;
-
-                if (player.AmOwner)
-                    PlayerControl.LocalPlayer.SetKillTimer(time);
-                else
-                {
-                    sender.AutoStartRpc(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.SetKillTimer, player.OwnerId);
-                    sender.Write(time);
-                    sender.EndRpc();
-
-                    returnValue = true;
-                }
-
-                foreach (PlayerControl x in Main.EnumeratePlayerControls())
-                {
-                    if (x.Is(CustomRoles.Observer) && target.PlayerId != x.PlayerId && sender.RpcGuardAndKill(x, target, true, true))
-                        returnValue = true;
-                }
-            }
-
-            if (player.GetCustomRole() is not CustomRoles.Inhibitor and not CustomRoles.Saboteur)
-            {
-                player.ResetKillCooldown(sync: false);
-                LateTask.New(player.SyncSettings, 1f, log: false);
-            }
-
-            return returnValue;
+            // 2 倍の設定が出てから防がれたキルを送る順番を守るため、このパケットには混ぜずに別に送る
+            if (player) player.SetKillCooldown(time, target, forceAnime);
+            return false;
         }
 
         public bool RpcResetAbilityCooldown(PlayerControl target)

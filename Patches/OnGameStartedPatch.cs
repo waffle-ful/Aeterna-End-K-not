@@ -261,6 +261,7 @@ internal static class ChangeRoleSettings
             Main.AllPlayerKillCooldown = [];
             Main.AllPlayerSpeed = [];
             Main.KillTimers = [];
+            KillCooldownStarter.ResetForNewGame();
             Main.SleuthMsgs = [];
             Main.SuperStarDead = [];
             Main.KilledDiseased = [];
@@ -2299,7 +2300,8 @@ internal static class StartGameHostPatch
                 LateTask.New(() =>
                 {
                     pc.RpcResetAbilityCooldown();
-                    pc.SetKillCooldown(10f);
+                    // エアシップではもう湧いた時の分が始まっていて、この後に始め直す所が無いので、同じ秒数で入れ直す
+                    pc.SetKillCooldown(IntroCutsceneDestroyPatch.FirstKillCooldown(pc));
                 }, 0.2f, log: false);
             }
 
