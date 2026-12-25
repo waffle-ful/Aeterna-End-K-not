@@ -28,6 +28,7 @@ import java.util.Properties;
 public final class PluginInstaller {
     private static final String TAG = "PluginInstaller";
     private static final String ASSET_DIR = "plugins";
+    private static final String MOD_DLL = "EndKnot.dll";
     private static final String PROPERTIES_SUFFIX = ".properties";
     private static final String MARKER_SUFFIX = ".installed.properties";
     private static final String KEY_SHA256 = "sha256";
@@ -68,28 +69,13 @@ public final class PluginInstaller {
         return allOk;
     }
 
-    /** Version of the bundled mod as written by the C# build, or null when this build carries none. */
+    /**
+     * Version of the bundled mod as written by the C# build, or null when this build carries none.
+     * The data packs next to it (such as the BGM) have version numbers of their own.
+     */
     public static String bundledVersion(Context context) {
-        AssetManager assets = context.getAssets();
-        String[] entries;
-        try {
-            entries = assets.list(ASSET_DIR);
-        } catch (IOException e) {
-            return null;
-        }
-        if (entries == null) {
-            return null;
-        }
-        for (String entry : entries) {
-            if (!entry.endsWith(".dll")) {
-                continue;
-            }
-            Properties bundled = readAssetProperties(assets, ASSET_DIR + "/" + entry + PROPERTIES_SUFFIX);
-            if (bundled != null && bundled.getProperty(KEY_VERSION) != null) {
-                return bundled.getProperty(KEY_VERSION);
-            }
-        }
-        return null;
+        Properties bundled = readAssetProperties(context.getAssets(), ASSET_DIR + "/" + MOD_DLL + PROPERTIES_SUFFIX);
+        return bundled == null ? null : bundled.getProperty(KEY_VERSION);
     }
 
     private static boolean installOne(AssetManager assets, File bepInExDir, String dllName) {
