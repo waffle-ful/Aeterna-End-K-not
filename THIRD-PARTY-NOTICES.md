@@ -49,7 +49,7 @@ End K not は [Endless Host Roles](https://github.com/Gurge44/EndlessHostRoles)�
 | TownOfHost-Pko | satokazoku et al. — [TownOfHost-Pko](https://github.com/satokazoku/TownOfHost-Pko) | GPL-3.0 | source, adapted in `Patches/NumericOptionInputPatch.cs` and `Modules/ConsecutiveJoinKick.cs` |
 | Lotus (LotusContinued) | Lotus-AU — [LotusContinued](https://github.com/Lotus-AU/LotusContinued) | GPL-3.0 | source, adapted in `Modules/WhitelistManager.cs` |
 | FusionCore | XtraCube / All-Of-Us-Mods — [FusionCore](https://github.com/All-Of-Us-Mods/FusionCore) | GPL-3.0 | source, `Android/Launcher/` (git subtree, rebranded Android launcher) |
-| BepInEx Fusion | All-Of-Us-Mods — [BepInExFusion](https://github.com/All-Of-Us-Mods/BepInExFusion) | LGPL-2.1 | bundled in the launcher APK (`Android/Launcher/fusionApp/src/main/assets/BepInEx-arm64.zip`) |
+| BepInEx Fusion | All-Of-Us-Mods — [BepInExFusion](https://github.com/All-Of-Us-Mods/BepInExFusion) | LGPL-2.1 | bundled in the launcher APK (`Android/Launcher/fusionApp/src/main/assets/BepInEx-arm64.zip`; `BepInEx.Unity.IL2CPP.dll` modified) |
 | Il2CppInterop Fusion | All-Of-Us-Mods — [Il2CppInteropFusion](https://github.com/All-Of-Us-Mods/Il2CppInteropFusion) | LGPL-3.0 | bundled in the launcher APK (`Android/Launcher/fusionApp/src/main/assets/BepInEx-arm64.zip`; `Il2CppInterop.Runtime.dll` patched) |
 | .NET runtime | Microsoft & .NET Foundation — [dotnet/runtime](https://github.com/dotnet/runtime) | MIT | bundled in the launcher APK (`Android/Launcher/fusionApp/src/main/assets/dotnet-arm64.zip`, `jniLibs/arm64-v8a/`; `System.Diagnostics.Process.dll` patched) |
 | MonoMod (`MonoMod.Core`, `MonoMod.Utils`, `MonoMod.RuntimeDetour`, `MonoMod.Iced`) | 0x0ade — [MonoMod](https://github.com/MonoMod/MonoMod) | MIT | bundled in the launcher APK (`BepInEx-arm64.zip`; builds shipped with FusionCore, `MonoMod.Core` patched) |
@@ -485,13 +485,16 @@ inside the Android launcher APK (`Android/Launcher/fusionApp/src/main/assets/Bep
 on the device at first start. Its `BepInEx.cfg` settings are adjusted for the launcher, and the MonoMod
 libraries in it (`MonoMod.Core`, `MonoMod.Utils`, `MonoMod.RuntimeDetour`, `MonoMod.Iced`, MIT) are replaced
 with the builds shipped in FusionCore, with `MonoMod.Core` patched (see
-[`Android/Launcher/UPSTREAM.md`](./Android/Launcher/UPSTREAM.md)). The BepInEx assemblies themselves are unmodified.
+[`Android/Launcher/UPSTREAM.md`](./Android/Launcher/UPSTREAM.md)). `core/BepInEx.Unity.IL2CPP.dll` is modified so that the
+Unity log source no longer stops the plugin loader when the game's Unity engine lacks the
+`UnityEngine.Application::SetLogCallbackDefined` icall (the call is wrapped in a try/catch); this is reproduced from the
+unmodified file by [`tools/AndroidDotnetPatch`](./tools/AndroidDotnetPatch/). The other BepInEx assemblies are unmodified.
 The Il2CppInterop assemblies BepInEx would otherwise generate on the device are pre-generated with the same
 bundled tools and shipped as `interop-arm64.zip`. The full text of the GNU Lesser General Public License v2.1
 is available at <https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html>, and the project's own
 repository carries its license file.
 
-Android ランチャーの APK に同梱し、初回起動時に端末へ展開しています。BepInEx 本体は無改変で、`BepInEx.cfg` の設定と、同梱の MonoMod (MIT) を FusionCore 同梱のビルドに差し替えて `MonoMod.Core` に手を入れた点だけが異なります。LGPL-2.1 の全文は
+Android ランチャーの APK に同梱し、初回起動時に端末へ展開しています。`BepInEx.cfg` の設定と、同梱の MonoMod (MIT) を FusionCore 同梱のビルドに差し替えて `MonoMod.Core` に手を入れた点が異なります。また `BepInEx.Unity.IL2CPP.dll` は、ゲームの Unity に `UnityEngine.Application::SetLogCallbackDefined` の ICall が無くてもプラグインの読み込みが止まらないように、その呼び出しを try/catch で囲んでいます (元のファイルから `tools/AndroidDotnetPatch` で作り直せます)。BepInEx 本体のほかのファイルは無改変です。LGPL-2.1 の全文は
 <https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html> を参照してください。
 
 ## Il2CppInterop Fusion (LGPL-3.0)
